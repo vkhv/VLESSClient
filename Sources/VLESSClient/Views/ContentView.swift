@@ -44,8 +44,9 @@ struct ContentView: View {
             // Tab selector
             Picker("", selection: $selectedTab) {
                 Text("Подключения").tag(0)
-                Text("Логи").tag(1)
-                Text("Справка").tag(2)
+                Text("Приложения").tag(1)
+                Text("Логи").tag(2)
+                Text("Справка").tag(3)
             }
             .pickerStyle(.segmented)
             .padding()
@@ -54,6 +55,8 @@ struct ContentView: View {
             if selectedTab == 0 {
                 configsView
             } else if selectedTab == 1 {
+                AppsView()
+            } else if selectedTab == 2 {
                 logsView
             } else {
                 HelpView()
