@@ -100,8 +100,14 @@ cat > "$CONTENTS_DIR/Info.plist" << 'PLIST'
     <true/>
     <key>NSSupportsSuddenTermination</key>
     <true/>
-    <key>NSAppSleepDisabled</key>
-    <false/>
+           <key>NSAppSleepDisabled</key>
+           <false/>
+           <key>LSUIElement</key>
+           <true/>
+           <key>NSHighResolutionCapable</key>
+           <true/>
+           <key>NSSupportsAutomaticGraphicsSwitching</key>
+           <true/>
 </dict>
 </plist>
 PLIST

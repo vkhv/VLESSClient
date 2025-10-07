@@ -201,17 +201,28 @@ class VPNManager: ObservableObject {
         process.standardOutput = outputPipe
         process.standardError = errorPipe
         
-        // Оптимизированное чтение логов (батч-обработка для экономии энергии)
-        let logQueue = DispatchQueue(label: "com.vlessclient.logs", qos: .utility)
+        // Максимально энергоэффективное чтение логов
+        let logQueue = DispatchQueue(label: "com.vlessclient.logs", qos: .background)
+        var logBuffer: [String] = []
+        var lastLogTime = Date()
         
         outputPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
             if let output = String(data: data, encoding: .utf8), !output.isEmpty {
-                // Обрабатываем в фоновой очереди, обновляем UI батчами
                 logQueue.async {
                     let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
-                    DispatchQueue.main.async {
-                        self?.addLog("Xray: \(trimmed)")
+                    logBuffer.append("Xray: \(trimmed)")
+                    
+                    // Батч-обработка логов каждые 5 секунд или при накоплении 10 сообщений
+                    let now = Date()
+                    if logBuffer.count >= 10 || now.timeIntervalSince(lastLogTime) >= 5.0 {
+                        let batch = logBuffer.joined(separator: "\n")
+                        logBuffer.removeAll()
+                        lastLogTime = now
+                        
+                        DispatchQueue.main.async {
+                            self?.addLog(batch)
+                        }
                     }
                 }
             }
@@ -222,8 +233,18 @@ class VPNManager: ObservableObject {
             if let output = String(data: data, encoding: .utf8), !output.isEmpty {
                 logQueue.async {
                     let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
-                    DispatchQueue.main.async {
-                        self?.addLog("Xray Error: \(trimmed)")
+                    logBuffer.append("Xray Error: \(trimmed)")
+                    
+                    // Батч-обработка логов каждые 5 секунд или при накоплении 10 сообщений
+                    let now = Date()
+                    if logBuffer.count >= 10 || now.timeIntervalSince(lastLogTime) >= 5.0 {
+                        let batch = logBuffer.joined(separator: "\n")
+                        logBuffer.removeAll()
+                        lastLogTime = now
+                        
+                        DispatchQueue.main.async {
+                            self?.addLog(batch)
+                        }
                     }
                 }
             }
