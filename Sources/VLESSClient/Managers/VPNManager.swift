@@ -211,14 +211,19 @@ class VPNManager: ObservableObject {
     }
     
     private func getXrayPath() -> String {
-        // Check common locations
+        // Check bundled resources first (for standalone distribution)
+        if let bundledXray = Bundle.main.resourcePath.map({ "\($0)/xray" }),
+           fileManager.fileExists(atPath: bundledXray) {
+            return bundledXray
+        }
+        
+        // Then check common system locations
         let homeDir = FileManager.default.homeDirectoryForCurrentUser.path
         let possiblePaths = [
             "\(homeDir)/.local/bin/xray",
             "/opt/homebrew/bin/xray",
             "/usr/local/bin/xray",
-            "/usr/bin/xray",
-            Bundle.main.resourcePath.map { "\($0)/xray" } ?? ""
+            "/usr/bin/xray"
         ]
         
         for path in possiblePaths {
@@ -227,7 +232,8 @@ class VPNManager: ObservableObject {
             }
         }
         
-        return "\(homeDir)/.local/bin/xray" // Default to user's local bin
+        // Default to bundled (will show error if not found)
+        return Bundle.main.resourcePath.map { "\($0)/xray" } ?? "/usr/local/bin/xray"
     }
     
     private func setupSystemProxy() {
