@@ -5,6 +5,7 @@ struct ContentView: View {
     @State private var showingAddConfig = false
     @State private var importURL = ""
     @State private var selectedTab = 0
+    @State private var autoConnectEnabled = true
     
     var body: some View {
         VStack(spacing: 0) {
@@ -50,6 +51,17 @@ struct ContentView: View {
             }
             .pickerStyle(.segmented)
             .padding()
+            
+            // Auto-connect toggle
+            HStack {
+                Toggle("Автоподключение при запуске", isOn: $autoConnectEnabled)
+                    .onChange(of: autoConnectEnabled) { newValue in
+                        vpnManager.setAutoConnect(newValue)
+                    }
+                Spacer()
+            }
+            .padding(.horizontal)
+            .padding(.bottom, 8)
             
             // Content
             if selectedTab == 0 {

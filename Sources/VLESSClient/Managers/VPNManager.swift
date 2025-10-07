@@ -49,9 +49,54 @@ class VPNManager: ObservableObject {
     private var xrayProcess: Process?
     private var configURL: URL?
     private let fileManager = FileManager.default
+    private let userDefaults = UserDefaults.standard
+    
+    // Ключи для UserDefaults
+    private let lastConnectionKey = "lastVPNConnection"
+    private let autoConnectKey = "autoConnectOnLaunch"
     
     private init() {
         loadConfigs()
+    }
+    
+    // Автоподключение к последнему соединению
+    func autoConnectIfNeeded() {
+        // Проверяем включено ли автоподключение (по умолчанию включено)
+        let autoConnect = userDefaults.bool(forKey: autoConnectKey)
+        if !autoConnect && userDefaults.object(forKey: autoConnectKey) != nil {
+            addLog("Автоподключение отключено в настройках")
+            return
+        }
+        
+        // Проверяем есть ли сохраненное подключение
+        guard let lastConfigName = userDefaults.string(forKey: lastConnectionKey),
+              let config = configs.first(where: { $0.name == lastConfigName }) else {
+            addLog("Нет сохраненного подключения для автозапуска")
+            return
+        }
+        
+        addLog("🚀 Автоподключение к '\(config.name)'...")
+        
+        // Подключаемся сразу без задержки
+        connect(with: config)
+    }
+    
+    // Включить/отключить автоподключение
+    func setAutoConnect(_ enabled: Bool) {
+        userDefaults.set(enabled, forKey: autoConnectKey)
+        addLog(enabled ? "✅ Автоподключение включено" : "❌ Автоподключение отключено")
+    }
+    
+    // Проверить включено ли автоподключение
+    func isAutoConnectEnabled() -> Bool {
+        // По умолчанию включено, если настройка не задана
+        return userDefaults.object(forKey: autoConnectKey) == nil ? true : userDefaults.bool(forKey: autoConnectKey)
+    }
+    
+    // Сохранение последнего подключения
+    private func saveLastConnection(_ config: VLESSConfig) {
+        userDefaults.set(config.name, forKey: lastConnectionKey)
+        addLog("💾 Сохранено последнее подключение: \(config.name)")
     }
     
     func addConfig(_ config: VLESSConfig) {
@@ -87,6 +132,10 @@ class VPNManager: ObservableObject {
         
         status = .connecting
         currentConfig = config
+        
+        // Сохраняем последнее подключение для автозапуска
+        saveLastConnection(config)
+        
         addLog("Начинается подключение к \(config.name)...")
         
         // Create temporary config file

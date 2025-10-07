@@ -36,6 +36,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             self.mainWindow = NSApp.windows.first
         }
+        
+        // Автоподключение к последнему соединению
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+            VPNManager.shared.autoConnectIfNeeded()
+        }
     }
     
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
